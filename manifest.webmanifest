@@ -1,0 +1,19 @@
+{
+  "name": "Smart Shopping List",
+  "short_name": "Shopping List",
+  "description": "A shopping list that remembers store and price history.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f4",
+  "theme_color": "#17735b",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

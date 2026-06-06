@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17735b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping List">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Smart Shopping List</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace" aria-label="Shopping list">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Smart Shopping List</p>
+            <h1>Today&apos;s List</h1>
+          </div>
+          <button class="icon-button" id="clearListButton" type="button" title="Clear checked items" aria-label="Clear checked items">
+            <span aria-hidden="true">✓</span>
+          </button>
+        </header>
+
+        <form class="add-form" id="addForm" autocomplete="off">
+          <label for="itemInput">Item</label>
+          <div class="input-row">
+            <input id="itemInput" name="item" type="text" placeholder="Milk, rice, apples..." required>
+            <button type="submit">Add</button>
+          </div>
+          <div class="suggest-panel" id="suggestPanel" hidden></div>
+        </form>
+
+        <div class="list-header">
+          <span>Item</span>
+          <span>Best known price</span>
+        </div>
+        <ul class="shopping-list" id="shoppingList" aria-live="polite"></ul>
+        <p class="empty-state" id="emptyState">Add your first item to start building the list.</p>
+      </section>
+
+      <aside class="insights" aria-label="Shopping insights">
+        <section>
+          <h2>Cheapest Stores</h2>
+          <div id="storeSummary" class="store-summary"></div>
+        </section>
+        <section>
+          <h2>Purchase History</h2>
+          <div id="historyList" class="history-list"></div>
+          <button class="secondary-button" id="resetDataButton" type="button">Reset data</button>
+        </section>
+      </aside>
+    </main>
+
+    <dialog id="purchaseDialog">
+      <form method="dialog" id="purchaseForm" class="purchase-form">
+        <header>
+          <p class="eyebrow">Before removing</p>
+          <h2 id="dialogTitle">Bought item</h2>
+        </header>
+
+        <label for="priceInput">Price</label>
+        <input id="priceInput" name="price" type="number" min="0" step="0.01" placeholder="0.00" required>
+
+        <label for="storeInput">Bought from</label>
+        <input id="storeInput" name="store" type="text" placeholder="Store name" required>
+
+        <menu>
+          <button value="cancel" type="button" id="cancelPurchase">Cancel</button>
+          <button value="confirm" type="submit">Save and remove</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js");
+        });
+      }
+    </script>
+  </body>
+</html>
