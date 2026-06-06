@@ -1,9 +1,12 @@
-const CACHE_NAME = "smart-shopping-list-v1";
+const CACHE_NAME = "smart-shopping-list-v4";
 const APP_ASSETS = [
   "./",
   "./index.html",
+  "./index.html?v=4",
   "./styles.css",
+  "./styles.css?v=4",
   "./app.js",
+  "./app.js?v=4",
   "./manifest.webmanifest",
   "./icons/icon.svg"
 ];
@@ -28,14 +31,14 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cached) => cached || caches.match("./index.html"));
+      })
   );
 });

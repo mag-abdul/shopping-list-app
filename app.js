@@ -9,19 +9,21 @@ const suggestPanel = document.querySelector("#suggestPanel");
 const shoppingList = document.querySelector("#shoppingList");
 const emptyState = document.querySelector("#emptyState");
 const storeSummary = document.querySelector("#storeSummary");
+const monthlySummary = document.querySelector("#monthlySummary");
 const historyList = document.querySelector("#historyList");
 const purchaseDialog = document.querySelector("#purchaseDialog");
 const purchaseForm = document.querySelector("#purchaseForm");
 const dialogTitle = document.querySelector("#dialogTitle");
 const priceInput = document.querySelector("#priceInput");
 const storeInput = document.querySelector("#storeInput");
+const dateInput = document.querySelector("#dateInput");
 const cancelPurchase = document.querySelector("#cancelPurchase");
 const clearListButton = document.querySelector("#clearListButton");
 const resetDataButton = document.querySelector("#resetDataButton");
 
 addForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  addItem(itemInput.value);
+  addItems(itemInput.value);
 });
 
 itemInput.addEventListener("input", () => renderSuggestions(itemInput.value));
@@ -72,16 +74,22 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function addItem(rawName) {
-  const name = normalizeName(rawName);
-  if (!name) return;
+function addItems(rawValue) {
+  const names = rawValue
+    .split(/[,\n\r]+/)
+    .map((name) => normalizeName(name))
+    .filter(Boolean);
 
-  state.items.push({
-    id: crypto.randomUUID(),
-    name,
-    checked: false,
-    createdAt: new Date().toISOString()
-  });
+  if (names.length === 0) return;
+
+  for (const name of names) {
+    state.items.push({
+      id: crypto.randomUUID(),
+      name,
+      checked: false,
+      createdAt: new Date().toISOString()
+    });
+  }
 
   itemInput.value = "";
   hideSuggestions();
@@ -111,6 +119,7 @@ function sameItem(a, b) {
 function render() {
   renderList();
   renderStoreSummary();
+  renderMonthlySummary();
   renderHistory();
 }
 
@@ -146,6 +155,16 @@ function renderList() {
 
     main.append(checkbox, name);
 
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "edit-button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => editItem(item.id));
+    actions.appendChild(editButton);
+
     const meta = document.createElement("div");
     meta.className = "item-meta";
     if (stats) {
@@ -153,10 +172,23 @@ function renderList() {
     } else {
       meta.textContent = "No price history yet";
     }
+    actions.appendChild(meta);
 
-    li.append(main, meta);
+    li.append(main, actions);
     shoppingList.appendChild(li);
   }
+}
+
+function editItem(itemId) {
+  const item = state.items.find((entry) => entry.id === itemId);
+  if (!item) return;
+
+  const nextName = normalizeName(window.prompt("Edit item name", item.name) || "");
+  if (!nextName) return;
+
+  item.name = nextName;
+  saveState();
+  render();
 }
 
 function openPurchaseDialog(item) {
@@ -164,6 +196,7 @@ function openPurchaseDialog(item) {
   dialogTitle.textContent = item.name;
   priceInput.value = stats?.latest.price ?? "";
   storeInput.value = stats?.latest.store ?? "";
+  dateInput.value = getTodayInputValue();
   purchaseDialog.showModal();
   setTimeout(() => priceInput.focus(), 0);
 }
@@ -174,14 +207,15 @@ function completePurchase() {
 
   const price = Number(priceInput.value);
   const store = normalizeName(storeInput.value);
-  if (!Number.isFinite(price) || price < 0 || !store) return;
+  const purchaseDate = dateInput.value;
+  if (!Number.isFinite(price) || price < 0 || !store || !purchaseDate) return;
 
   state.history.unshift({
     id: crypto.randomUUID(),
     name: item.name,
     price,
     store,
-    boughtAt: new Date().toISOString()
+    boughtAt: new Date(`${purchaseDate}T12:00:00`).toISOString()
   });
 
   state.items = state.items.filter((entry) => entry.id !== item.id);
@@ -209,10 +243,10 @@ function renderSuggestions(query) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "suggestion";
-    button.innerHTML = `<strong>${escapeHtml(name)}</strong><span>Last: ${escapeHtml(stats.latest.store)} · Cheapest: ${escapeHtml(stats.cheapest.store)} (${formatPrice(stats.cheapest.price)})</span>`;
+    button.innerHTML = `<strong>${escapeHtml(name)}</strong><span>Last: ${escapeHtml(stats.latest.store)} - Cheapest: ${escapeHtml(stats.cheapest.store)} (${formatPrice(stats.cheapest.price)})</span>`;
     button.addEventListener("click", () => {
       itemInput.value = name;
-      addItem(name);
+      addItems(name);
     });
     suggestPanel.appendChild(button);
   }
@@ -252,6 +286,34 @@ function renderStoreSummary() {
   }
 }
 
+function renderMonthlySummary() {
+  const byMonth = new Map();
+  for (const entry of state.history) {
+    const monthKey = entry.boughtAt.slice(0, 7);
+    const current = byMonth.get(monthKey) || { total: 0, count: 0 };
+    current.total += entry.price;
+    current.count += 1;
+    byMonth.set(monthKey, current);
+  }
+
+  const rows = [...byMonth.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 6);
+
+  monthlySummary.innerHTML = "";
+  if (rows.length === 0) {
+    monthlySummary.innerHTML = `<p class="muted-note">Monthly totals appear after purchases are saved.</p>`;
+    return;
+  }
+
+  for (const [monthKey, data] of rows) {
+    const div = document.createElement("div");
+    div.className = "month-row";
+    div.innerHTML = `<div><strong>${escapeHtml(formatMonth(monthKey))}</strong><span>${data.count} item${data.count === 1 ? "" : "s"}</span></div><strong>${formatPrice(data.total)}</strong>`;
+    monthlySummary.appendChild(div);
+  }
+}
+
 function renderHistory() {
   historyList.innerHTML = "";
   if (state.history.length === 0) {
@@ -259,11 +321,33 @@ function renderHistory() {
     return;
   }
 
-  for (const entry of state.history.slice(0, 8)) {
-    const div = document.createElement("div");
-    div.className = "history-row";
-    div.innerHTML = `<div><strong>${escapeHtml(entry.name)}</strong><span>${escapeHtml(entry.store)} · ${formatDate(entry.boughtAt)}</span></div><strong>${formatPrice(entry.price)}</strong>`;
-    historyList.appendChild(div);
+  const byDate = new Map();
+  const sortedHistory = [...state.history]
+    .sort((a, b) => b.boughtAt.localeCompare(a.boughtAt))
+    .slice(0, 30);
+
+  for (const entry of sortedHistory) {
+    const dateKey = entry.boughtAt.slice(0, 10);
+    if (!byDate.has(dateKey)) byDate.set(dateKey, []);
+    byDate.get(dateKey).push(entry);
+  }
+
+  for (const [dateKey, entries] of byDate.entries()) {
+    const group = document.createElement("div");
+    group.className = "history-date-group";
+
+    const title = document.createElement("h3");
+    title.textContent = formatFullDate(dateKey);
+    group.appendChild(title);
+
+    for (const entry of entries) {
+      const div = document.createElement("div");
+      div.className = "history-row";
+      div.innerHTML = `<div><strong>${escapeHtml(entry.name)}</strong><span>${escapeHtml(entry.store)}</span></div><strong>${formatPrice(entry.price)}</strong>`;
+      group.appendChild(div);
+    }
+
+    historyList.appendChild(group);
   }
 }
 
@@ -279,6 +363,27 @@ function formatDate(value) {
     month: "short",
     day: "numeric"
   }).format(new Date(value));
+}
+
+function formatFullDate(value) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  }).format(new Date(`${value}T12:00:00`));
+}
+
+function formatMonth(value) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric"
+  }).format(new Date(`${value}-01T12:00:00`));
+}
+
+function getTodayInputValue() {
+  const today = new Date();
+  const offsetDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
+  return offsetDate.toISOString().slice(0, 10);
 }
 
 function escapeHtml(value) {

@@ -2,7 +2,7 @@
   "name": "Smart Shopping List",
   "short_name": "Shopping List",
   "description": "A shopping list that remembers store and price history.",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=4",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

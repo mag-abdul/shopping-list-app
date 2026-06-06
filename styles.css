@@ -25,7 +25,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -69,7 +70,8 @@ button {
 .list-header,
 .shopping-item,
 .history-row,
-.store-row {
+.store-row,
+.month-row {
   display: flex;
   align-items: center;
 }
@@ -102,18 +104,24 @@ h1 {
   letter-spacing: 0;
 }
 
+.version-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 h2 {
   margin-bottom: 14px;
   font-size: 1.05rem;
 }
 
 .icon-button {
-  width: 44px;
+  width: 48px;
   height: 44px;
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 1.4rem;
+  font-size: 0.82rem;
   font-weight: 800;
 }
 
@@ -134,7 +142,8 @@ label {
   gap: 10px;
 }
 
-input {
+input,
+textarea {
   width: 100%;
   min-height: 48px;
   border: 1px solid var(--line);
@@ -145,7 +154,14 @@ input {
   outline: none;
 }
 
-input:focus {
+textarea {
+  min-height: 72px;
+  padding-top: 12px;
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -253,6 +269,27 @@ input:focus {
   font-weight: 700;
 }
 
+.item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.edit-button {
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #edf0eb;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.edit-button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .item-meta {
   color: var(--muted);
   font-size: 0.9rem;
@@ -272,13 +309,15 @@ input:focus {
 }
 
 .store-summary,
-.history-list {
+.history-list,
+.monthly-summary {
   display: grid;
   gap: 10px;
 }
 
 .store-row,
-.history-row {
+.history-row,
+.month-row {
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--line);
@@ -288,7 +327,8 @@ input:focus {
 }
 
 .store-row span,
-.history-row span {
+.history-row span,
+.month-row span {
   color: var(--muted);
   font-size: 0.86rem;
 }
@@ -298,9 +338,22 @@ input:focus {
 }
 
 .history-row strong,
-.store-row strong {
+.store-row strong,
+.month-row strong {
   display: block;
   margin-bottom: 3px;
+}
+
+.history-date-group {
+  display: grid;
+  gap: 8px;
+}
+
+.history-date-group h3 {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  letter-spacing: 0;
 }
 
 dialog {
@@ -395,5 +448,11 @@ dialog::backdrop {
   .item-meta {
     padding-left: 38px;
     text-align: left;
+  }
+
+  .item-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-left: 38px;
   }
 }
